@@ -1,0 +1,39 @@
+{
+  "name": "@yuliqi/node-red-contrib-qjwt",
+  "version": "0.0.3",
+  "description": "This node allows you to sign and validate JSON Web Token (JWT)",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "node-red",
+    "qjwt",
+    "jwt",
+    "security",
+    "sign",
+    "login"
+  ],
+  "author": "qiqi <qiqi@qiqid.com>",
+  "homepage": "https://github.com/yuliqi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuliqi/node-red-contrib-qjwt.git"
+  },
+  "node-red": {
+    "version": ">=4.0.0",
+    "nodes": {
+      "qjwt-sign": "qjwt-sign/qjwt-sign.js",
+      "qjwt-verify": "qjwt-verify/qjwt-verify.js"
+    }
+  },
+  "dependencies": {
+    "jsonwebtoken": "^9.0.2",
+    "jwks-rsa": "^3.1.0",
+    "ajv": "^8.17.1",
+    "ajv-errors": "^3.0.0",
+    "ajv-formats": "^3.0.1"
+  }
+}

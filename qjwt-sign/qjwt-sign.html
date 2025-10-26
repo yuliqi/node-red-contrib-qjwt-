@@ -1,0 +1,297 @@
+<script type="text/html" data-template-name="qjwt-sign">
+    <div class="form-row">
+        <label><i class="fa fa-tag"></i> 名称</label>
+        <input type="text" id="node-input-name" placeholder="节点名称">
+    </div>
+    <div class="form-row">
+        <label><i class="fa fa-cog"></i> 模式</label>
+        <input type="text" id="node-input-mode">
+    </div>
+    <div class="form-row" id="node-input-algorithm-div">
+        <label><i class="fa fa-key"></i> 算法</label>
+        <input type="text" id="node-input-algorithm">
+    </div>
+    <div class="form-row" id="node-input-secret-div">
+        <label><i class="fa fa-user-secret"></i> 密钥（Secret）</label>
+        <input type="text" id="node-input-secret">
+        <input type="hidden" id="node-input-secretType">
+    </div>
+    <div class="form-row" id="node-input-privateKey-div">
+        <label><i class="fa fa-file"></i> 私钥</label>
+        <input type="text" id="node-input-privateKey">
+        <input type="hidden" id="node-input-privateKeyType">
+    </div>
+    <div class="form-row" id="node-input-jwkid-div">
+        <label><i class="fa fa-id-badge"></i> JWK KID</label>
+        <input type="text" id="node-input-jwkid">
+        <input type="hidden" id="node-input-jwkidType">
+    </div>
+    <div class="form-row" id="node-input-jwkurl-div">
+        <label><i class="fa fa-link"></i> JWK URL</label>
+        <input type="text" id="node-input-jwkurl">
+        <input type="hidden" id="node-input-jwkurlType">
+    </div>
+    <div class="form-row">
+        <label><i class="fa fa-hourglass-end"></i> 过期时间（秒）</label>
+        <input type="text" id="node-input-expiresIn">
+        <input type="hidden" id="node-input-expiresInType">
+    </div>
+    <div class="form-row">
+        <label><i class="fa fa-map-signs"></i> 签名数据</label>
+        <input type="text" id="node-input-sign">
+        <input type="hidden" id="node-input-signType">
+    </div>
+    <div class="form-row">
+        <label><i class="fa fa-arrow-right"></i> 输出数据</label>
+        <input type="text" id="node-input-output">
+        <input type="hidden" id="node-input-outputType">
+    </div>
+    <div class="form-row">
+        <label><i class="fa fa-users"></i> 受众（Audience）</label>
+        <input type="text" id="node-input-audience">
+        <input type="hidden" id="node-input-audienceType">
+    </div>
+    <div class="form-row">
+        <label><i class="fa fa-columns"></i> 签发者（Issuer）</label>
+        <input type="text" id="node-input-issuer">
+        <input type="hidden" id="node-input-issuerType">
+    </div>
+    <div class="form-row">
+        <label><i class="fa fa-clock-o"></i> 生效时间（Not Before）</label>
+        <input type="text" id="node-input-notBefore">
+        <input type="hidden" id="node-input-notBeforeType">
+    </div>
+</script>
+
+<script type="text/javascript">
+    const algorithmHMAC = [
+        { value: "HS256", label: "HS256"},
+        { value: "HS384", label: "HS384"},
+        { value: "HS512", label: "HS512"},
+    ]
+
+    const algorithmRSA = [
+        { value: "RS256", label: "RS256"},
+        { value: "RS384", label: "RS384"},
+        { value: "RS512", label: "RS512"},
+        { value: "PS256", label: "PS256"},
+        { value: "PS384", label: "PS384"},
+        { value: "PS512", label: "PS512"},
+        { value: "ES256", label: "ES256"},
+        { value: "ES384", label: "ES384"},
+        { value: "ES512", label: "ES512"}
+    ]
+
+    const algorithmAll = algorithmHMAC.concat(algorithmRSA)
+
+    RED.nodes.registerType('qjwt-sign',{
+        category: 'function',
+        color: '#90CAF9',
+        defaults: {
+            name: { value: "" },
+            algorithm: { value: "", required: true },
+            mode: { value: "" },
+            secret: { value:"", validate:function(v) {
+                const mode = $("#node-input-mode").typedInput('value')
+                if( mode == 'secret' && !v)
+                    return false
+                return true
+            }},
+            secretType: { value: "str" },
+            privateKey: { value: "", validate:function(v) {
+                const mode = $("#node-input-mode").typedInput('value')
+                if( mode == 'private-key' && !v)
+                    return false
+                return true
+            } },
+            privateKeyType: { value: "str" },
+            jwkid: { value: "" },
+            jwkidType: { value: "str" },
+            jwkurl: { value: "" },
+            jwkurlType: { value: "str" },
+            expiresIn: { value: "", required: true },
+            expiresInType: { value: "num" },
+            audience: { value: "" },
+            audienceType: { value: "str" },
+            issuer: { value: "" },
+            issuerType: { value: "str" },
+            sign: { value: "", required: true },
+            signType: { value: "msg" },
+            notBefore: { value: "" },
+            notBeforeType: { value: "num" },
+            output: { value: "payload", validate:function(v) {
+                return v || false
+            }},
+            outputType: { value: "msg" },
+        },
+        inputs: 1,
+        outputs: 1,
+        outputLabels: ['输出'],
+        icon: "font-awesome/fa-lock",
+        label: function() {
+            return this.name || 'JWT 签名';
+        },
+        oneditprepare: function () {
+            let _this = this
+            _this.expiresIn = _this.expiresIn || 3600
+
+            $('#node-input-mode').typedInput({
+                types: [
+                    {
+                        value: 'secret',
+                        options: [
+                            { value: "secret", label: "使用密钥（Secret）"},
+                            { value: "private-key", label: "使用私钥（Private Key）"}
+                        ]
+                    }
+                ]
+            })
+
+            $("#node-input-mode").on('change', function(event) {
+                const mode = $("#node-input-mode").typedInput('value')
+                hideAllModes()
+                switch (mode) {
+                    case 'secret':{
+                        $("#node-input-secret-div").show()
+                        createAlgorithmField(algorithmHMAC, algorithmHMAC.some(x=> x == _this.algorithm) ?  _this.algorithm : 'HS256')
+                        $("#node-input-algorithm-div").show()
+                    }break;
+                    case 'private-key':{
+                        $("#node-input-privateKey-div").show()
+                        createAlgorithmField(algorithmRSA, algorithmRSA.some(x=> x == _this.algorithm) ?  _this.algorithm : 'RS256')
+                        $("#node-input-algorithm-div").show()
+                    }break;
+                }
+            })
+
+            $('#node-input-secret').css({ width: '330px'}).typedInput({
+                type: 'msg',
+                types:['str', 'msg', 'flow','global', 'env'],
+                typeField: '#node-input-secretType'
+            })
+
+            $("#node-input-secret").on('change', function(event, type, value) {
+                if(type == 'str')
+                    $("#node-input-secret").typedInput("type", "password");
+                else $("#node-input-secret").typedInput("type", "text");
+            } );
+
+            $('#node-input-privateKey').css({ width: '330px'}).typedInput({
+                type: 'bin',
+                types:['bin', 'msg', 'flow','global', 'env'],
+                typeField: '#node-input-privateKeyType'
+            })
+
+            $('#node-input-jwkid').css({ width: '330px'}).typedInput({
+                type: 'msg',
+                types:['str', 'msg', 'flow','global'],
+                typeField: '#node-input-jwkidType'
+            })
+
+            $('#node-input-jwkurl').css({ width: '330px'}).typedInput({
+                type: 'msg',
+                types:['str', 'msg', 'flow','global'],
+                typeField: '#node-input-jwkurlType'
+            })
+
+            $('#node-input-expiresIn').typedInput({
+                type: 'num',
+                value: '3600',
+                types:['num', 'msg', 'env', 'flow', 'global'],
+                typeField: '#node-input-expiresInType'
+            })
+            $('#node-input-expiresIn').typedInput('value', _this.expiresIn)
+
+            $('#node-input-audience').typedInput({
+                type: 'msg',
+                types:['str', 'msg', 'flow','global', 'env'],
+                typeField: '#node-input-audienceType'
+            })
+
+            $('#node-input-issuer').typedInput({
+                type: 'msg',
+                types:['str', 'msg', 'flow','global', 'env'],
+                typeField: '#node-input-issuerType'
+            })
+
+            $('#node-input-sign').typedInput({
+                type: 'msg',
+                types:['msg', 'str', 'num', 'json', 'flow','global', 'env'],
+                typeField: '#node-input-signType'
+            })
+
+            $('#node-input-notBefore').typedInput({
+                type: 'num',
+                value: '',
+                types:['num', 'msg', 'env', 'flow', 'global'],
+                typeField: '#node-input-notBeforeType'
+            })
+
+            $('#node-input-output').typedInput({
+                type: 'msg',
+                value: 'payload',
+                types:['msg'],
+                typeField: '#node-input-outputType'
+            })
+
+            if(!_this.mode){
+                hideAllModes()
+                $("#node-input-secret-div").show()
+                $("#node-input-algorithm-div").show()
+                createAlgorithmField(algorithmHMAC, 'HS256')
+            }
+
+            function hideAllModes() {
+                $("#node-input-algorithm-div").hide()
+                $("#node-input-secret-div").hide()
+                $("#node-input-privateKey-div").hide()
+                $("#node-input-jwkid-div").hide()
+                $("#node-input-jwkurl-div").hide()
+            }
+
+            function createAlgorithmField(options, value) {
+                $("#node-input-algorithm").remove();
+                $('<input>', {
+                    type: 'text',
+                    id: 'node-input-algorithm'
+                }).appendTo($("#node-input-algorithm-div"));
+                $('#node-input-algorithm').css({ width: '330px'}).typedInput({
+                    types: [{ options: options }]
+                })
+                $('#node-input-algorithm').typedInput('value', value)
+            }
+        }
+    });
+</script>
+
+<script type="text/markdown" data-help-name="qjwt-sign">
+该节点用于生成并签名 JSON Web Token（JWT）。
+
+### 输入
+
+: **payload (字符串 | 对象)** ：要签名的数据内容。
+
+### 输出
+
+1. **标准输出**  
+: payload (字符串)：生成的 JWT。
+
+2. **标准错误**  
+: payload (字符串)：出现错误时的输出。
+
+### 表单字段说明
+
+* **模式（Mode）**：选择使用“密钥”或“私钥”签名方式。  
+* **算法（Algorithm）**：用于加密签名的算法。推荐使用私钥模式以提高安全性。  
+* **私钥（Private Key）**：当选择私钥模式时，需要指定私钥来源。输入变量必须为 Buffer 类型，可来自消息、流或环境变量。  
+* **密钥（Secret）**：当选择密钥模式时，需要指定密钥来源，可为字符串、输入消息或环境变量。  
+* **过期时间（Expires In）**：Token 的过期时间，单位为秒。  
+* **签名数据（Data to Sign）**：要签名的数据源，需为 JavaScript 对象。  
+* **受众（Audience）**：配置 token 的接收方。  
+* **签发者（Issuer）**：配置 token 的签发方。  
+* **生效时间（Not Before）**：指定 token 生效的时间（秒为单位）。
+
+### 参考
+
+- [Json Web Token (jsonwebtoken)](https://www.npmjs.com/package/jsonwebtoken)
+</script>
